@@ -793,6 +793,9 @@ const GCAT={
     acts:()=>[['r','オールイン'],['c','コール'],['f','フォールド']]},
 };
 const GSRC={rfi:'rfi',vs:'vs',v3:'v3',v4:'v4'};
+// よく出る11場面（まずここを覚える）
+const GFREQ=[['rfi','UTG'],['rfi','HJ'],['rfi','CO'],['rfi','BTN'],['rfi','SB'],['vs','BB_BTN'],['vs','BB_CO'],['vs','BB_SB'],['v3','BTN_SB'],['v3','BTN_BB'],['v3','CO_BTN']];
+const gIsFreq=(c,k)=>GFREQ.some(([a,b])=>a===c&&b===k);
 // ある場面・ある手の頻度 {r,c,f,h}
 function gFreq(cat,key,i,j){
   const v=GD[GSRC[cat]][key][i][j];
@@ -811,12 +814,12 @@ let gSel={cat:'rfi',key:'ALL'};
 function gHome(){
   const cats=document.getElementById('g-cats');
   const nWeak=Object.keys(gStat.weak).length;
-  cats.innerHTML=Object.entries(GCAT).map(([c,o])=>`<div class="g-cat ${gSel.cat===c?'on':''}" onclick="gPickCat('${c}')"><div class="mode-icon">${o.icon}</div><div class="mode-info"><div class="mn">${o.name}</div><div class="ms">${o.sub}</div></div></div>`).join('')
+  cats.innerHTML=`<div class="g-cat ${gSel.cat==='freq'?'on':''}" onclick="gPickCat('freq')"><div class="mode-icon" style="color:var(--amber);">★</div><div class="mode-info"><div class="mn">よく出る11場面（まずここ）</div><div class="ms">オープン5・BBの守り3・3ベットされたとき3</div></div></div>`+Object.entries(GCAT).map(([c,o])=>`<div class="g-cat ${gSel.cat===c?'on':''}" onclick="gPickCat('${c}')"><div class="mode-icon">${o.icon}</div><div class="mode-info"><div class="mn">${o.name}</div><div class="ms">${o.sub}</div></div></div>`).join('')
    +`<div class="g-cat ${gSel.cat==='weak'?'on':''}" onclick="gPickCat('weak')"><div class="mode-icon" style="color:var(--amber);">💪</div><div class="mode-info"><div class="mn">GTOの苦手だけ</div><div class="ms">間違えた場面×手を集中出題（${nWeak}件）</div></div></div>`;
   const sp=document.getElementById('g-spots');
-  if(gSel.cat==='weak'){sp.innerHTML='';}
+  if(gSel.cat==='weak'||gSel.cat==='freq'){sp.innerHTML=gSel.cat==='freq'?`<div class="g-stats" style="text-align:left;margin:0;">★の場面をまとめて出題。各カテゴリの★も同じ場面です。</div>`:'';}
   else{const o=GCAT[gSel.cat];
-    sp.innerHTML=[['ALL','ランダム'],...o.keys.map(k=>[k,o.lab(k)])].map(([k,l])=>`<button class="g-chip ${gSel.key===k?'on':''}" onclick="gPickKey('${k}')">${l}</button>`).join('');}
+    sp.innerHTML=[['ALL','ランダム'],...o.keys.map(k=>[k,o.lab(k)])].map(([k,l])=>`<button class="g-chip ${gSel.key===k?'on':''}" onclick="gPickKey('${k}')">${k!=='ALL'&&gIsFreq(gSel.cat,k)?'★ ':''}${l}</button>`).join('');}
   document.getElementById('g-stats').textContent=gStat.total?`GTO累計 ${gStat.total}問・正答率 ${Math.round(gStat.ok/gStat.total*100)}%`:'';
 }
 function gPickCat(c){gSel={cat:c,key:'ALL'};try{localStorage.setItem('pf_gto_sel',JSON.stringify(gSel));}catch(e){}gHome();}
@@ -841,8 +844,8 @@ function gBuild(){
       for(let i=0;i<13;i++)for(let j=0;j<13;j++)if(gLab(i,j)===h){const n=Math.min(gStat.weak[id],3);for(let t=0;t<n;t++)pool.push({cat,key,i,j});}});
     return shuffle(pool).slice(0,20);
   }
-  const keys=gSel.key==='ALL'?GCAT[gSel.cat].keys:[gSel.key];
-  keys.forEach(k=>gPool(gSel.cat,k).forEach(q=>{pool.push(q);if(gStat.weak[gId(q)])pool.push(q);}));
+  const pairs=gSel.cat==='freq'?GFREQ:(gSel.key==='ALL'?GCAT[gSel.cat].keys:[gSel.key]).map(k=>[gSel.cat,k]);
+  pairs.forEach(([c,k])=>gPool(c,k).forEach(q=>{pool.push(q);if(gStat.weak[gId(q)])pool.push(q);}));
   shuffle(pool);
   const seen=new Set(),deck=[];
   for(const q of pool){const id=gId(q);if(seen.has(id))continue;seen.add(id);deck.push(q);if(deck.length>=20)break;}
@@ -854,7 +857,7 @@ let gDeck=[],gIdx=0,gOk=0,gNg=0,gStreak=0,gWrong=[],gDone=false;
 function gStart(){
   if(gSel.cat==='weak'&&!Object.keys(gStat.weak).length){alert('まだGTOの苦手がありません。先に他のモードで練習してください！');return;}
   gDeck=gBuild();gIdx=0;gOk=0;gNg=0;gStreak=0;gWrong=[];
-  document.getElementById('g-label').textContent=gSel.cat==='weak'?'GTO 苦手だけ':`GTO ${GCAT[gSel.cat].name}`+(gSel.key==='ALL'?'':`・${GCAT[gSel.cat].lab(gSel.key)}`);
+  document.getElementById('g-label').textContent=gSel.cat==='weak'?'GTO 苦手だけ':gSel.cat==='freq'?'GTO ★よく出る11場面':`GTO ${GCAT[gSel.cat].name}`+(gSel.key==='ALL'?'':`・${GCAT[gSel.cat].lab(gSel.key)}`);
   showScreen('gquiz');gRender();
 }
 function gSuits(i,j){
@@ -876,7 +879,7 @@ function gRender(){
   if(gIdx>=gDeck.length){gResult();return;}
   gDone=false;
   const q=gDeck[gIdx],o=GCAT[q.cat],h=gLab(q.i,q.j);
-  document.getElementById('g-sit').innerHTML=`<span class="k">${o.name}</span>${o.sit(q.key)}`;
+  document.getElementById('g-sit').innerHTML=`<span class="k">${gIsFreq(q.cat,q.key)?'★ ':''}${o.name}</span>${o.sit(q.key)}`;
   const[u1,u2]=gSuits(q.i,q.j);const hi=Math.min(q.i,q.j),lo=Math.max(q.i,q.j);
   document.getElementById('g-cards').innerHTML=gCard(GR[hi],u1)+gCard(GR[lo],u2);
   document.getElementById('g-hl').textContent=h;
@@ -930,7 +933,7 @@ buildRankGrid();
 selectMode('all', document.getElementById('tile-all'));
 updateHomeStats();
 gLoad();
-try{const v=JSON.parse(localStorage.getItem('pf_gto_sel')||'null');if(v&&(v.cat==='weak'||GCAT[v.cat]))gSel=v;}catch(e){}
+try{const v=JSON.parse(localStorage.getItem('pf_gto_sel')||'null');if(v&&(v.cat==='weak'||v.cat==='freq'||GCAT[v.cat]))gSel=v;}catch(e){}
 gHome();
 </script>
 </body>
