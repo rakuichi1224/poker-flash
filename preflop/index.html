@@ -318,7 +318,7 @@ function renderColorQuiz(){
   app.innerHTML=`<header class="top"><h1>プリフロ表 6max・100BB</h1><p>白紙の表を塗って答える練習。答えはGTO Wizard（Cash・6Max・100BB・NL25・2.5x）の表。</p></header>${modeBar()}
   <div class="grp">出題セット</div><div class="tabs">${setChips}</div><div class="grp">場面</div><div class="qspots">${spotChips}</div>
   <section class="card"><div class="ttl">${t.q(QQ.k)}</div><div class="pct">${esc(t.sub(QQ.k))} 半分以上取る行動（席）が正解。混ぜる手は、混ぜている側でもOK。${s?`（この問題：${s.n}回・全正解${s.p}回）`:""}</div>
-  ${palette}<div class="sub" style="justify-content:space-between"><span id="qcnt">${QQ.graded?"":QQ.vals.size+"マス塗った"}</span><span>${QQ.graded?"":"色を選んでタップ・なぞり。同じ色をもう一度で消す"}</span></div>
+  ${palette}<div class="sub" style="justify-content:space-between"><span id="qcnt">${QQ.graded?"":QQ.vals.size+"マス塗った"}</span><span>${QQ.graded?"":"色を選んでタップ・なぞり。消すときは「開かない」（SBは「フォールド」）で塗る"}</span></div>
   <div class="grid qgrid ${QQ.graded?"graded":""}" id="qgrid">${cells}</div>
   <div class="qbtns">${QQ.graded?"":`<button class="tab" id="qclr">全消去</button>`}<button class="tab on qmain" id="qmain">${QQ.graded?"次の問題":"答え合わせ"}</button></div>${res}</section>
   <p class="foot">右上がスーテッド（s）、左下がオフスート（o）、斜めがペア。数値は画像の色から計算したもので、1〜2%の誤差がある。</p>`;
@@ -333,7 +333,7 @@ function renderColorQuiz(){
   let paint=null;
   const at=(x,y)=>{const e=document.elementFromPoint(x,y);return e&&e.dataset&&e.dataset.qh&&g.contains(e)?e:null};
   const setc=(e,v)=>{const h=e.dataset.qh;if(v)QQ.vals.set(h,v);else QQ.vals.delete(h);const col=QCOL[v];e.style.background=col?col[0]:"";e.style.color=col?col[1]:"";e.style.borderColor=col?"transparent":"";document.getElementById("qcnt").textContent=QQ.vals.size+"マス塗った"};
-  g.addEventListener("pointerdown",ev=>{const e=at(ev.clientX,ev.clientY);if(!e)return;const cur=QQ.vals.get(e.dataset.qh)||"";paint=cur===QQ.pal?"":QQ.pal;setc(e,paint);ev.preventDefault()});
+  g.addEventListener("pointerdown",ev=>{const e=at(ev.clientX,ev.clientY);if(!e)return;paint=QQ.pal;setc(e,paint);ev.preventDefault()});
   g.addEventListener("pointermove",ev=>{if(paint===null)return;const e=at(ev.clientX,ev.clientY);if(e)setc(e,paint)});
   ["pointerup","pointercancel"].forEach(t=>window.addEventListener(t,()=>paint=null));
 }
