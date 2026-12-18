@@ -58,6 +58,7 @@ button{font:inherit;color:inherit;cursor:pointer}button:focus-visible{outline:3p
 .qpal{display:flex;flex-wrap:wrap;gap:6px}.qpal .tab{min-height:38px;padding:4px 12px;display:flex;align-items:center;gap:6px}.qpal .tab i{width:14px;height:14px;border-radius:3px;background:var(--pc);border:1px solid var(--line)}
 .cell.qc small{font-size:.7em;opacity:.95}.cell.cw{outline:3px solid #111;outline-offset:-3px;box-shadow:inset 0 0 0 4px #fff}.cell.co{outline:2px dashed #d9a62a;outline-offset:-2px}
 .legend i.lw{background:#fff;outline:3px solid #111;outline-offset:-3px}.legend i.lo{outline:2px dashed #d9a62a;outline-offset:-2px}
+.dot{display:inline-block;width:.8em;height:.8em;border-radius:2px;margin:0 2px 0 3px;vertical-align:-.05em;border:1px solid var(--line)}
 .ql{font:13px/1.9 "JetBrains Mono",monospace;word-break:break-word}.ql b{font-family:"Noto Sans JP",sans-serif;margin-right:6px}.qm{color:var(--r)}.qx{color:var(--sub)}.qe{color:#b07a10}.ql small{color:var(--sub)}
 </style></head><body><div id="app"></div>
 <script>
@@ -302,13 +303,18 @@ function renderColorQuiz(){
   let cells="",res="";
   if(QQ.graded){
     const r=QQ.res;
-    for(let i=0;i<13;i++)for(let j=0;j<13;j++){const Lb=lab(i,j),x=r.cell[Lb],col=QCOL[x.cor];
-      cells+=`<button class="cell qc ${x.st}" data-qh="${Lb}" style="${col?`background:${col[0]};color:${col[1]}`:""}">${Lb}${x.st==="cw"?`<small>${x.mine||"−"}</small>`:""}</button>`}
+    const bg=v=>QCOL[v]?QCOL[v][0]:"var(--nr)", fg=v=>QCOL[v]?QCOL[v][1]:"var(--sub)";
+    for(let i=0;i<13;i++)for(let j=0;j<13;j++){const Lb=lab(i,j),x=r.cell[Lb];let st;
+      if(QQ.showMine) st=`background:${bg(x.mine)};color:${fg(x.mine)}`;
+      else if(x.st==="cw") st=`background:linear-gradient(135deg,${bg(x.cor)} 0 50%,${bg(x.mine)} 50% 100%);color:${fg(x.cor)};text-shadow:0 0 2px rgba(0,0,0,.35)`;
+      else st=QCOL[x.cor]?`background:${bg(x.cor)};color:${fg(x.cor)}`:"";
+      cells+=`<button class="cell qc ${x.st}" data-qh="${Lb}" style="${st}">${Lb}${x.st==="cw"?`<small>${QQ.showMine?x.cor||"−":x.mine||"−"}</small>`:""}</button>`}
     const pf=!r.wrong.length;
     res=`<div class="qres ${pf?"pf":""}"><div class="ttl">${pf?"全問正解":`169マス中 ${169-r.wrong.length}マス 正解`}</div>
-    <div class="legend"><span><i class="lw"></i>まちがい（小さい文字＝あなたの答え）</span><span><i class="lo"></i>どちらでもOK</span></div>
-    ${r.wrong.length?`<div class="ql"><b class="qm">まちがい ${r.wrong.length}</b>${r.wrong.map(w=>`${w.h}<small>(正解${QPN[w.cor]}・あなた${QPN[w.mine]})</small>`).join("　")}</div>`:""}
-    <div class="foot">表の色＝正解。マスをタップすると、その手の割合が出ます。</div><div class="pick" id="qwhy">マスをタップすると、その手の割合が出ます。</div></div>`;
+    <div class="qbtns"><button class="tab ${QQ.showMine?"":"on"}" data-qshow="0">正解を表示</button><button class="tab ${QQ.showMine?"on":""}" data-qshow="1">自分の答えを表示</button></div>
+    <div class="legend">${QQ.showMine?`<span><i class="lw"></i>まちがい（小さい文字＝正解）</span>`:`<span><i class="lw" style="background:linear-gradient(135deg,var(--p1) 0 50%,var(--p4) 50% 100%)"></i>まちがい：左上＝正解の色／右下＝あなたが塗った色</span>`}<span><i class="lo"></i>どちらでもOK</span></div>
+    ${r.wrong.length?`<div class="ql"><b class="qm">まちがい ${r.wrong.length}</b>${r.wrong.map(w=>`${w.h}<small>(正解<span class="dot" style="background:${QCOL[w.cor]?QCOL[w.cor][0]:"var(--nr)"}"></span>${QPN[w.cor]}・あなた<span class="dot" style="background:${QCOL[w.mine]?QCOL[w.mine][0]:"var(--nr)"}"></span>${QPN[w.mine]})</small>`).join("　")}</div>`:""}
+    <div class="foot">${QQ.showMine?"表の色＝あなたが塗った色。":"表の色＝正解。"}マスをタップすると、その手の割合が出ます。</div><div class="pick" id="qwhy">マスをタップすると、その手の割合が出ます。</div></div>`;
   }else{
     for(let i=0;i<13;i++)for(let j=0;j<13;j++){const Lb=lab(i,j),v=QQ.vals.get(Lb)||"",col=QCOL[v];
       cells+=`<button class="cell qc ${v?"cv":""}" data-qh="${Lb}" style="${col?`background:${col[0]};color:${col[1]};border-color:transparent`:""}">${Lb}</button>`}
@@ -329,6 +335,7 @@ function renderColorQuiz(){
   document.getElementById("qmain").onclick=()=>{if(QQ.graded){qNew()}else qGradeColor();renderQuiz();if(QQ.graded)document.querySelector(".qres")?.scrollIntoView({block:"nearest",behavior:"smooth"})};
   const cb=document.getElementById("qclr");if(cb)cb.onclick=()=>{QQ.vals.clear();renderQuiz()};
   const g=document.getElementById("qgrid");
+  app.querySelectorAll("[data-qshow]").forEach(b=>b.onclick=()=>{QQ.showMine=b.dataset.qshow==="1";renderQuiz()});
   if(QQ.graded){g.querySelectorAll("[data-qh]").forEach(b=>b.onclick=()=>{const h=b.dataset.qh;for(let i=0;i<13;i++)for(let j=0;j<13;j++)if(lab(i,j)===h){const x=qcorrect(QQ.c,i,j);document.getElementById("qwhy").innerHTML=`<b>${h}</b>　正解 ${QPN[x.cor]}（${x.why}）`}});return;}
   let paint=null,start=null,prev="",moved=false;
   const at=(x,y)=>{let e=document.elementFromPoint(x,y);if(e&&!(e.dataset&&e.dataset.qh))e=e.closest&&e.closest("[data-qh]");return e&&e.dataset&&e.dataset.qh&&g.contains(e)?e:null};
