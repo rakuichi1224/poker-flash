@@ -278,19 +278,26 @@ function renderQuiz(){
 }
 // ===== 色分けで塗る問題（オープン一覧・SB） =====
 const QTIER=[["UTG","U"],["HJ","H"],["CO","C"],["BTN","B"]];
-const QPAL={tier:[["U","UTG"],["H","HJ"],["C","CO"],["B","BTN"],["","開かない"]],sbc:[["R","レイズ"],["L","リンプ"],["","フォールド"]]};
-const QCOL={U:["var(--p1)","#fff"],H:["var(--p2)","#fff"],C:["var(--p3)","#fff"],B:["var(--p4)","light-dark(#4a3410,#fff)"],R:["var(--r)","#fff"],L:["var(--g)","#fff"]};
-const QPN={U:"UTG",H:"HJ",C:"CO",B:"BTN",R:"レイズ",L:"リンプ","":"なし"};
+const QPAL={sbl:[["0","リンプなし"],["1","少し"],["2","半々"],["3","多い"],["","フォールド"]],tier:[["U","UTG"],["H","HJ"],["C","CO"],["B","BTN"],["","開かない"]],sbc:[["R","レイズ"],["L","リンプ"],["","フォールド"]]};
+const QCOL={U:["var(--p1)","#fff"],H:["var(--p2)","#fff"],C:["var(--p3)","#fff"],B:["var(--p4)","light-dark(#4a3410,#fff)"],R:["var(--r)","#fff"],L:["var(--g)","#fff"],"0":["#a3271f","#fff"],"1":["#e8875c","#fff"],"2":["#8fc58f","#123"],"3":["#2f7d45","#fff"]};
+const QPN={"0":"リンプなし","1":"少し","2":"半々","3":"多い",U:"UTG",H:"HJ",C:"CO",B:"BTN",R:"レイズ",L:"リンプ","":"なし"};
 QT.tier={name:"オープン色分け",lab:"UTG〜BTN色分け",q:()=>`<b>UTG〜BTN</b>：その手を<b>オープンし始める席</b>の色で塗る`,sub:()=>"誰も入っていないとき。BTNでも開かない手は塗らない。"};
 QT.sbc={name:"SB色分け",lab:"SB色分け",q:()=>`<b>SB</b>（BBだけ残り）：<b>レイズ</b>と<b>リンプ</b>の手を色で塗る`,sub:()=>"フォールドの手は塗らない。"};
 QT.sbp={src:"rfi",sum:true,name:"SB参加",lab:"SB参加（レイズ＋リンプ）",q:()=>`<b>SB</b>（BBだけ残り）：<b>参加する手</b>（レイズかリンプ）を全部塗る`,sub:()=>"前は全員フォールド。レイズとリンプは分けずに、参加する手を全部塗る。"};
-QSETS.color={name:"オープン色分け（UTG〜BTN・SB）",list:[["tier","ALL"],["sbp","SB"],["sbc","SB"]]};
-QSETS.all.list.unshift(["tier","ALL"],["sbp","SB"],["sbc","SB"]);
+QT.sbl={name:"SBリンプ頻度",lab:"SBリンプ頻度（4段階）",q:()=>`<b>SB</b>（BBだけ残り）：参加する手を<b>リンプの割合</b>で4段階に塗る`,sub:()=>"リンプなし＝〜10%、少し＝10〜35%、半々＝35〜65%、多い＝65%〜。フォールドの手は塗らない。"};
+QSETS.color={name:"オープン色分け（UTG〜BTN・SB）",list:[["tier","ALL"],["sbp","SB"],["sbc","SB"],["sbl","SB"]]};
+QSETS.all.list.unshift(["tier","ALL"],["sbp","SB"],["sbc","SB"],["sbl","SB"]);
 function qcorrect(c,i,j){
   if(c==="tier"){const f=QTIER.map(t=>D.rfi[t[0]][i][j][0]);const k=f.findIndex(x=>x>=50);const cor=k<0?"":QTIER[k][1];const ok=new Set([cor]);
     f.forEach((x,s)=>{if(x>=20&&(k<0||s<k))ok.add(QTIER[s][1])});
     if(k>=0&&f[k]<70)ok.add(k<3?QTIER[k+1][1]:"");
     return {cor,ok,why:QTIER.map((t,s)=>`${t[0]} ${f[s]}%`).join("・")};}
+  if(c==="sbl"){const [r,l]=D.rfi.SB[i][j],p=r+l,B=[10,35,65];
+    const lv=x=>x<B[0]?"0":x<B[1]?"1":x<B[2]?"2":"3";
+    const cor=p<50?"":lv(l);const ok=new Set([cor]);
+    if(p>=40&&p<60){ok.add("");ok.add(lv(l));}
+    if(p>=40){for(const b of B){if(Math.abs(l-b)<=5){ok.add(lv(b-1));ok.add(lv(b))}}}
+    return {cor,ok,why:`レイズ ${r}%・リンプ ${l}%・フォールド ${Math.max(0,100-p)}%`};}
   const [r,l]=D.rfi.SB[i][j],fo=Math.max(0,100-r-l),m={R:r,L:l,"":fo};
   const cor=Object.keys(m).sort((a,b)=>m[b]-m[a])[0];const ok=new Set([cor]);for(const x in m)if(m[x]>=30)ok.add(x);
   return {cor,ok,why:`レイズ ${r}%・リンプ ${l}%・フォールド ${fo}%`};
@@ -313,7 +320,7 @@ function renderColorQuiz(){
     const pf=!r.wrong.length;
     res=`<div class="qres ${pf?"pf":""}"><div class="ttl">${pf?"全問正解":`169マス中 ${169-r.wrong.length}マス 正解`}</div>
     <div class="qbtns"><button class="tab ${QQ.showMine?"":"on"}" data-qshow="0">正解を表示</button><button class="tab ${QQ.showMine?"on":""}" data-qshow="1">自分の答えを表示</button></div>
-    <div class="legend">${QQ.showMine?`<span><i class="lw"></i>まちがい（小さい文字＝正解）</span>`:`<span><i class="lw" style="background:linear-gradient(135deg,var(--p1) 0 50%,var(--p4) 50% 100%)"></i>まちがい：左上＝正解の色／右下＝あなたが塗った色</span>`}<span><i class="lo"></i>どちらでもOK</span></div>
+    <div class="legend">${QQ.showMine?`<span><i class="lw"></i>まちがい（小さい文字＝正解）</span>`:`<span><i class="lw" style="background:linear-gradient(135deg,var(--p1) 0 50%,var(--p4) 50% 100%)"></i>まちがい：左上＝正解の色／右下＝あなたが塗った色</span>`}<span><i class="lo"></i>どちらでもOK（境目に近い手）</span></div>
     ${r.wrong.length?`<div class="ql"><b class="qm">まちがい ${r.wrong.length}</b>${r.wrong.map(w=>`${w.h}<small>(正解<span class="dot" style="background:${QCOL[w.cor]?QCOL[w.cor][0]:"var(--nr)"}"></span>${QPN[w.cor]}・あなた<span class="dot" style="background:${QCOL[w.mine]?QCOL[w.mine][0]:"var(--nr)"}"></span>${QPN[w.mine]})</small>`).join("　")}</div>`:""}
     <div class="foot">${QQ.showMine?"表の色＝あなたが塗った色。":"表の色＝正解。"}マスをタップすると、その手の割合が出ます。</div><div class="pick" id="qwhy">マスをタップすると、その手の割合が出ます。</div></div>`;
   }else{
