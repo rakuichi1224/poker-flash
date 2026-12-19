@@ -216,7 +216,7 @@ const QSETS={
   all:{name:"全部",list:[...["UTG","HJ","CO","BTN","SB"].map(k=>["open",k]),...QVS.flatMap(k=>[["tb",k],["cl",k]]),...QV3.flatMap(k=>[["fb",k],["fc",k]]),...["BB_BTN","SB_BTN","BTN_CO","BB_CO"].map(k=>["ai",k])]},
 };
 const QANS=50,QEITHER=20;
-function qeff(c,k,i,j){const t=QT[c],v=D[t.src][k][i][j];return t.src==="rfi"||t.src==="vs"?v[t.act]:Math.round(v[0]*v[t.act]/100);}
+function qeff(c,k,i,j){const t=QT[c],v=D[t.src][k][i][j];if(t.sum)return Math.min(100,v[0]+v[1]);return t.src==="rfi"||t.src==="vs"?v[t.act]:Math.round(v[0]*v[t.act]/100);}
 let QS={set:"my",fix:"",stats:{}};try{Object.assign(QS,JSON.parse(localStorage.getItem("pf.quiz")||"{}"))}catch(e){}
 const qsave=()=>{try{localStorage.setItem("pf.quiz",JSON.stringify(QS))}catch(e){}};
 let QQ=null;
@@ -283,8 +283,9 @@ const QCOL={U:["var(--p1)","#fff"],H:["var(--p2)","#fff"],C:["var(--p3)","#fff"]
 const QPN={U:"UTG",H:"HJ",C:"CO",B:"BTN",R:"レイズ",L:"リンプ","":"なし"};
 QT.tier={name:"オープン色分け",lab:"UTG〜BTN色分け",q:()=>`<b>UTG〜BTN</b>：その手を<b>オープンし始める席</b>の色で塗る`,sub:()=>"誰も入っていないとき。BTNでも開かない手は塗らない。"};
 QT.sbc={name:"SB色分け",lab:"SB色分け",q:()=>`<b>SB</b>（BBだけ残り）：<b>レイズ</b>と<b>リンプ</b>の手を色で塗る`,sub:()=>"フォールドの手は塗らない。"};
-QSETS.color={name:"オープン色分け（UTG〜BTN・SB）",list:[["tier","ALL"],["sbc","SB"]]};
-QSETS.all.list.unshift(["tier","ALL"],["sbc","SB"]);
+QT.sbp={src:"rfi",sum:true,name:"SB参加",lab:"SB参加（レイズ＋リンプ）",q:()=>`<b>SB</b>（BBだけ残り）：<b>参加する手</b>（レイズかリンプ）を全部塗る`,sub:()=>"前は全員フォールド。レイズとリンプは分けずに、参加する手を全部塗る。"};
+QSETS.color={name:"オープン色分け（UTG〜BTN・SB）",list:[["tier","ALL"],["sbp","SB"],["sbc","SB"]]};
+QSETS.all.list.unshift(["tier","ALL"],["sbp","SB"],["sbc","SB"]);
 function qcorrect(c,i,j){
   if(c==="tier"){const f=QTIER.map(t=>D.rfi[t[0]][i][j][0]);const k=f.findIndex(x=>x>=50);const cor=k<0?"":QTIER[k][1];const ok=new Set([cor]);
     f.forEach((x,s)=>{if(x>=20&&(k<0||s<k))ok.add(QTIER[s][1])});
