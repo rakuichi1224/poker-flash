@@ -211,7 +211,7 @@ const QT={
 const QVS=["HJ_UTG","CO_UTG","CO_HJ","BTN_UTG","BTN_HJ","BTN_CO","SB_UTG","SB_HJ","SB_CO","SB_BTN","BB_UTG","BB_HJ","BB_CO","BB_BTN","BB_SB"];
 const QV3=["UTG_HJ","UTG_CO","UTG_BTN","UTG_SB","UTG_BB","HJ_CO","HJ_BTN","HJ_SB","HJ_BB","CO_BTN","CO_SB","CO_BB","BTN_SB","BTN_BB","SB_BB"];
 const QSETS={
-  my:{name:"マイセット（UTG・CO・BTN・BB）",list:[["open","UTG"],["open","CO"],["open","BTN"],["tb","BB_UTG"],["cl","BB_UTG"],["tb","BB_CO"],["cl","BB_CO"],["tb","BB_BTN"],["cl","BB_BTN"],["fb","UTG_BB"],["fc","UTG_BB"],["fb","CO_BB"],["fc","CO_BB"],["fb","BTN_BB"],["fc","BTN_BB"]]},
+  my:{name:"マイセット（UTG・HJ・CO・BTN・BB）",list:[["open","UTG"],["open","HJ"],["open","CO"],["open","BTN"],["tb","BB_UTG"],["cl","BB_UTG"],["tb","BB_HJ"],["cl","BB_HJ"],["tb","BB_CO"],["cl","BB_CO"],["tb","BB_BTN"],["cl","BB_BTN"],["fb","UTG_BB"],["fc","UTG_BB"],["fb","HJ_BB"],["fc","HJ_BB"],["fb","CO_BB"],["fc","CO_BB"],["fb","BTN_BB"],["fc","BTN_BB"]]},
   freq:{name:"★よく出る",list:[["open","UTG"],["open","HJ"],["open","CO"],["open","BTN"],["open","SB"],["tb","BB_BTN"],["cl","BB_BTN"],["tb","BB_CO"],["cl","BB_CO"],["tb","BB_SB"],["cl","BB_SB"],["fb","BTN_SB"],["fc","BTN_SB"],["fb","BTN_BB"],["fc","BTN_BB"],["fb","CO_BTN"],["fc","CO_BTN"]]},
   all:{name:"全部",list:[...["UTG","HJ","CO","BTN","SB"].map(k=>["open",k]),...QVS.flatMap(k=>[["tb",k],["cl",k]]),...QV3.flatMap(k=>[["fb",k],["fc",k]]),...["BB_BTN","SB_BTN","BTN_CO","BB_CO"].map(k=>["ai",k])]},
 };
