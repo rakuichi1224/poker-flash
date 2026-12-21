@@ -156,6 +156,7 @@ body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;displa
 .g-act.r{border-color:var(--red);color:var(--red);background:var(--red-bg);}
 .g-act.c{border-color:var(--green);color:var(--green);background:var(--green-bg);}
 .g-act.f{border-color:var(--blue);color:var(--blue);background:var(--blue-bg);}
+.g-act.m{border-color:#a98be0;color:#c4adf0;background:rgba(169,139,224,.15);}
 .g-act:active{transform:scale(.96);}
 .g-fb{display:none;background:var(--surface);border-radius:14px;padding:10px 13px;}
 .g-fb.show{display:block;}
@@ -235,18 +236,33 @@ const GCAT={
     lab:k=>{const[a,b]=k.split('_');return `${a} vs ${b}`;},
     sit:k=>{const[a,b]=k.split('_');return `<b>${b}</b>がオープン → あなた（<b>${a}</b>）が3ベット → <b>${b}</b>が4ベット。`;},
     acts:()=>[['r','オールイン'],['c','コール'],['f','フォールド']]},
+  sb:{name:'SBのオープン（両方あり）',sub:'レイズ・リンプ・両方・フォールド',icon:'SB',
+    keys:['SB'],lab:()=>'SB',
+    sit:()=>`前は全員フォールド。あなたは<b>SB</b>（BBだけ残り）。レイズとリンプの両方を取る手は「両方」。`,
+    acts:()=>[['r','レイズ'],['c','リンプ'],['m','両方'],['f','フォールド']]},
 };
-const GSRC={rfi:'rfi',vs:'vs',v3:'v3',v4:'v4'};
+const GSRC={rfi:'rfi',vs:'vs',v3:'v3',v4:'v4',sb:'rfi'};
 // よく出る11場面（まずここを覚える）
-const GFREQ=[['rfi','UTG'],['rfi','HJ'],['rfi','CO'],['rfi','BTN'],['rfi','SB'],['vs','BB_BTN'],['vs','BB_CO'],['vs','BB_SB'],['v3','BTN_SB'],['v3','BTN_BB'],['v3','CO_BTN']];
+const GFREQ=[['rfi','UTG'],['rfi','HJ'],['rfi','CO'],['rfi','BTN'],['sb','SB'],['vs','BB_BTN'],['vs','BB_CO'],['vs','BB_SB'],['v3','BTN_SB'],['v3','BTN_BB'],['v3','CO_BTN']];
 const gIsFreq=(c,k)=>GFREQ.some(([a,b])=>a===c&&b===k);
 // ある場面・ある手の頻度 {r,c,f,h}
 function gFreq(cat,key,i,j){
   const v=GD[GSRC[cat]][key][i][j];
-  if(cat==='rfi'||cat==='vs')return {r:v[0],c:v[1],f:Math.max(0,100-v[0]-v[1]),h:100};
+  if(cat==='rfi'||cat==='vs'||cat==='sb')return {r:v[0],c:v[1],f:Math.max(0,100-v[0]-v[1]),h:100};
   return {r:v[1],c:v[2],f:Math.max(0,100-v[1]-v[2]),h:v[0]};
 }
-function gCorrect(fr,a){const top=Math.max(fr.r,fr.c,fr.f);return fr[a]>=30||fr[a]===top;}
+function gCorrect(fr,a,cat){
+  if(cat==='sb'){const x=gSbAns(fr);return x.ok.has(a);}
+  const top=Math.max(fr.r,fr.c,fr.f);return fr[a]>=30||fr[a]===top;}
+// SB：参加50%未満＝フォールド。参加する手は、レイズとリンプの両方が5%以上なら「両方」。少ない方が15%以下なら多い方でもOK
+function gSbAns(fr){
+  const r=fr.r,l=fr.c,p=r+l;let cor;
+  if(p<50)cor='f';else if(Math.min(r,l)>=5)cor='m';else cor=r>l?'r':'c';
+  const ok=new Set([cor]);
+  if(p>=40&&p<60)ok.add('f');
+  if(p>=40&&Math.min(r,l)>=3&&Math.min(r,l)<=15){ok.add('m');ok.add(r>l?'r':'c');}
+  return {cor,ok};
+}
 
 // 保存
 let gStat={total:0,ok:0,weak:{},master:{}};
@@ -328,13 +344,13 @@ function gRender(){
   document.getElementById('g-cards').innerHTML=gCard(GR[hi],u1)+gCard(GR[lo],u2);
   document.getElementById('g-hl').textContent=h;
   const acts=o.acts(q.key);const box=document.getElementById('g-acts');
-  box.style.gridTemplateColumns=`repeat(${acts.length},1fr)`;
+  box.style.gridTemplateColumns=acts.length===4?'1fr 1fr':`repeat(${acts.length},1fr)`;
   box.innerHTML=acts.map(([a,l])=>`<button class="g-act ${a}" onclick="gAnswer('${a}')">${l}</button>`).join('');
   box.style.display='grid';
 }
 function gAnswer(a){
   if(gDone)return;gDone=true;
-  const q=gDeck[gIdx],o=GCAT[q.cat],fr=gFreq(q.cat,q.key,q.i,q.j),ok=gCorrect(fr,a),id=gId(q);
+  const q=gDeck[gIdx],o=GCAT[q.cat],fr=gFreq(q.cat,q.key,q.i,q.j),ok=gCorrect(fr,a,q.cat),id=gId(q);
   gStat.total++;
   if(ok){gStat.ok++;gOk++;gStreak++;gStat.master[id]=(gStat.master[id]||0)+1;if(gStat.master[id]>=3&&gStat.weak[id])delete gStat.weak[id];}
   else{gNg++;gStreak=0;gStat.weak[id]=(gStat.weak[id]||0)+1;gStat.master[id]=0;gWrong.push(q);}
@@ -344,11 +360,13 @@ function gAnswer(a){
   const mixed=['r','c','f'].filter(x=>fr[x]>=30).length>=2;
   let verdict=ok?(mixed?'○ 正解（混ぜる手）':'○ 正解'):`× GTOは「${names[top]}」`;
   if(ok&&fr[a]<50&&!mixed)verdict='○ 正解';
+  if(q.cat==='sb'){const x=gSbAns(fr);verdict=ok?(x.ok.size>1&&a!==x.cor?`○ 正解（「${names[x.cor]}」でもOK）`:'○ 正解'):`× 正解は「${names[x.cor]}」（あなた：${names[a]}）`;}
   const col={r:'var(--red)',c:'var(--green)',f:'#5b6476'};
   const parts=['r','c','f'].filter(x=>names[x]&&(fr[x]>0||x===a));
   let note='';
   if(fr.h<100)note=`この手は前の場面で${fr.h}%だけ${q.cat==='v4'?'3ベット':'オープン'}している（残りは最初から降りている）。数字はその${q.cat==='v4'?'3ベット':'オープン'}した分の中での割合。`;
-  if(!ok&&fr[a]>0&&fr[a]<30)note=(note?note+' ':'')+`「${names[a]}」も${fr[a]}%は混ぜるが、少なめ。`;
+  if(q.cat==='sb')note=`実際の割合：レイズ ${fr.r}%・リンプ ${fr.c}%・フォールド ${fr.f}%。少ない方が15%以下なら、多い方でも「両方」でも正解。`;
+  else if(!ok&&fr[a]>0&&fr[a]<30)note=(note?note+' ':'')+`「${names[a]}」も${fr[a]}%は混ぜるが、少なめ。`;
   const fb=document.getElementById('g-fb');
   fb.innerHTML=`<div class="g-verdict" style="color:${ok?'var(--green)':'var(--red)'}">${verdict}</div>
    <div class="g-bar">${parts.map(x=>`<i style="width:${fr[x]}%;background:${col[x]}"></i>`).join('')}</div>
