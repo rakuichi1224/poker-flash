@@ -238,7 +238,7 @@ const GCAT={
     acts:()=>[['r','オールイン'],['c','コール'],['f','フォールド']]},
   sb:{name:'SBのオープン（両方あり）',sub:'レイズ・リンプ・両方・フォールド',icon:'SB',
     keys:['SB'],lab:()=>'SB',
-    sit:()=>`前は全員フォールド。あなたは<b>SB</b>（BBだけ残り）。レイズとリンプの両方を取る手は「両方」。`,
+    sit:()=>`前は全員フォールド。あなたは<b>SB</b>（BBだけ残り）。レイズとリンプが両方10%を超える手は「両方」。`,
     acts:()=>[['r','レイズ'],['c','リンプ'],['m','両方'],['f','フォールド']]},
 };
 const GSRC={rfi:'rfi',vs:'vs',v3:'v3',v4:'v4',sb:'rfi'};
@@ -254,13 +254,13 @@ function gFreq(cat,key,i,j){
 function gCorrect(fr,a,cat){
   if(cat==='sb'){const x=gSbAns(fr);return x.ok.has(a);}
   const top=Math.max(fr.r,fr.c,fr.f);return fr[a]>=30||fr[a]===top;}
-// SB：参加50%未満＝フォールド。参加する手は、レイズとリンプの両方が5%以上なら「両方」。少ない方が15%以下なら多い方でもOK
+// SB（解答表と同じ基準）：参加50%未満＝フォールド。少ない方10%以下＝多い方（両方でもOK）、10〜15%＝両方（多い方でもOK）、15%超＝両方
 function gSbAns(fr){
-  const r=fr.r,l=fr.c,p=r+l;let cor;
-  if(p<50)cor='f';else if(Math.min(r,l)>=5)cor='m';else cor=r>l?'r':'c';
+  const r=fr.r,l=fr.c,p=r+l,mn=Math.min(r,l),maj=r>l?'r':'c';let cor;
+  if(p<50)cor='f';else if(mn<=10)cor=maj;else cor='m';
   const ok=new Set([cor]);
   if(p>=40&&p<60)ok.add('f');
-  if(p>=40&&Math.min(r,l)>=3&&Math.min(r,l)<=15){ok.add('m');ok.add(r>l?'r':'c');}
+  if(p>=40&&mn>=3&&mn<=15){ok.add('m');ok.add(maj);}
   return {cor,ok};
 }
 
@@ -365,7 +365,7 @@ function gAnswer(a){
   const parts=['r','c','f'].filter(x=>names[x]&&(fr[x]>0||x===a));
   let note='';
   if(fr.h<100)note=`この手は前の場面で${fr.h}%だけ${q.cat==='v4'?'3ベット':'オープン'}している（残りは最初から降りている）。数字はその${q.cat==='v4'?'3ベット':'オープン'}した分の中での割合。`;
-  if(q.cat==='sb')note=`実際の割合：レイズ ${fr.r}%・リンプ ${fr.c}%・フォールド ${fr.f}%。少ない方が15%以下なら、多い方でも「両方」でも正解。`;
+  if(q.cat==='sb')note=`実際の割合：レイズ ${fr.r}%・リンプ ${fr.c}%・フォールド ${fr.f}%。少ない方が10%以下なら多い方が正解、10〜15%なら「両方」が正解（どちらも、もう一方でもOK）。`;
   else if(!ok&&fr[a]>0&&fr[a]<30)note=(note?note+' ':'')+`「${names[a]}」も${fr[a]}%は混ぜるが、少なめ。`;
   const fb=document.getElementById('g-fb');
   fb.innerHTML=`<div class="g-verdict" style="color:${ok?'var(--green)':'var(--red)'}">${verdict}</div>
