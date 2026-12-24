@@ -278,11 +278,11 @@ function renderQuiz(){
 }
 // ===== 色分けで塗る問題（オープン一覧・SB） =====
 const QTIER=[["UTG","U"],["HJ","H"],["CO","C"],["BTN","B"]];
-const QPAL={sbl:[["0","リンプなし"],["1","少し"],["2","半々"],["3","多い"],["","フォールド"]],tier:[["U","UTG"],["H","HJ"],["C","CO"],["B","BTN"],["","開かない"]],sbc:[["R","レイズ"],["L","リンプ"],["M","両方（混ぜる）"],["","フォールド"]]};
-const QCOL={U:["var(--p1)","#fff"],H:["var(--p2)","#fff"],C:["var(--p3)","#fff"],B:["var(--p4)","light-dark(#4a3410,#fff)"],R:["var(--r)","#fff"],L:["var(--g)","#fff"],M:["#7e57c2","#fff"],"0":["#a3271f","#fff"],"1":["#e8875c","#fff"],"2":["#8fc58f","#123"],"3":["#2f7d45","#fff"]};
-const QPN={M:"両方","0":"リンプなし","1":"少し","2":"半々","3":"多い",U:"UTG",H:"HJ",C:"CO",B:"BTN",R:"レイズ",L:"リンプ","":"なし"};
+const QPAL={sbl:[["0","リンプなし"],["1","少し"],["2","半々"],["3","多い"],["","フォールド"]],tier:[["U","UTG"],["H","HJ"],["C","CO"],["B","BTN"],["","開かない"]],sbc:[["R","レイズ"],["L","リンプ"],["M","両方（混ぜる）"],["X","斜め（どちらでもOK）"],["","フォールド"]]};
+const QCOL={U:["var(--p1)","#fff"],H:["var(--p2)","#fff"],C:["var(--p3)","#fff"],B:["var(--p4)","light-dark(#4a3410,#fff)"],R:["var(--r)","#fff"],L:["var(--g)","#fff"],M:["#7e57c2","#fff"],X:["linear-gradient(135deg,#455a64 0 50%,#b0bec5 50% 100%)","#fff"],"0":["#a3271f","#fff"],"1":["#e8875c","#fff"],"2":["#8fc58f","#123"],"3":["#2f7d45","#fff"]};
+const QPN={X:"斜め（どちらでもOK）",M:"両方","0":"リンプなし","1":"少し","2":"半々","3":"多い",U:"UTG",H:"HJ",C:"CO",B:"BTN",R:"レイズ",L:"リンプ","":"なし"};
 QT.tier={name:"オープン色分け",lab:"UTG〜BTN色分け",q:()=>`<b>UTG〜BTN</b>：その手を<b>オープンし始める席</b>の色で塗る`,sub:()=>"誰も入っていないとき。BTNでも開かない手は塗らない。"};
-QT.sbc={name:"SB色分け",lab:"SB色分け",q:()=>`<b>SB</b>（BBだけ残り）：<b>レイズ</b>・<b>リンプ</b>・<b>両方（混ぜる）</b>で塗る`,sub:()=>"レイズとリンプが両方10%を超える手は「両方」。少ない方が10%以下の手は多い方の色（「両方」でもOK）、10〜15%の手は「両方」（多い方でもOK）。フォールドの手は塗らない。"};
+QT.sbc={name:"SB色分け",lab:"SB色分け",q:()=>`<b>SB</b>（BBだけ残り）：<b>レイズ</b>・<b>リンプ</b>・<b>両方（混ぜる）</b>で塗る`,sub:()=>"レイズとリンプが両方10%を超える手は「両方」。少ない方が10%以下の手は多い方の色（「両方」でもOK）。解答表で斜め2色の手（10〜15%の手と、参加40〜60%の手）は「斜め」が正解（どちらか1色でもOK）。フォールドの手は塗らない。"};
 QT.sbp={src:"rfi",sum:true,name:"SB参加",lab:"SB参加（レイズ＋リンプ）",q:()=>`<b>SB</b>（BBだけ残り）：<b>参加する手</b>（レイズかリンプ）を全部塗る`,sub:()=>"前は全員フォールド。レイズとリンプは分けずに、参加する手を全部塗る。"};
 QT.sbl={name:"SBリンプ頻度",lab:"SBリンプ頻度（4段階）",q:()=>`<b>SB</b>（BBだけ残り）：参加する手を<b>リンプの割合</b>で4段階に塗る`,sub:()=>"リンプなし＝〜10%、少し＝10〜35%、半々＝35〜65%、多い＝65%〜。フォールドの手は塗らない。"};
 QSETS.color={name:"オープン色分け（UTG〜BTN・SB）",list:[["tier","ALL"],["sbp","SB"],["sbc","SB"],["sbl","SB"]]};
@@ -299,8 +299,8 @@ function qcorrect(c,i,j){
     if(p>=40){for(const b of B){if(Math.abs(l-b)<=5){ok.add(lv(b-1));ok.add(lv(b))}}}
     return {cor,ok,why:`レイズ ${r}%・リンプ ${l}%・フォールド ${Math.max(0,100-p)}%`};}
   const [r,l]=D.rfi.SB[i][j],fo=Math.max(0,100-r-l),k=sbcMark(r,l);
-  const ok=new Set([k.cor]);if(k.alt!==null)ok.add(k.alt);if(k.ring)ok.add("M");
-  return {cor:k.cor,ok,why:`レイズ ${r}%・リンプ ${l}%・フォールド ${fo}%`,mark:k};
+  const cor=k.alt!==null?"X":k.cor,ok=new Set([cor,k.cor]);if(k.alt!==null)ok.add(k.alt);if(k.ring)ok.add("M");
+  return {cor,ok,why:`レイズ ${r}%・リンプ ${l}%・フォールド ${fo}%`,mark:k};
 }
 // 解答表と同じ基準。cor=正解、alt=これでもOK（斜め2色）、ring=少しだけ混ぜる（黄色の囲い）、t=斜めの位置
 function sbcMark(r,l){const p=r+l,mn=Math.min(r,l),maj=r>l?"R":"L";
@@ -321,10 +321,10 @@ function renderColorQuiz(){
   let cells="",res="";
   if(QQ.graded){
     const r=QQ.res;
-    const bg=v=>QCOL[v]?QCOL[v][0]:"var(--nr)", fg=v=>QCOL[v]?QCOL[v][1]:"var(--sub)";
+    const bg=v=>QCOL[v]?QCOL[v][0]:"var(--nr)", sc=v=>v==="X"?"#607d8b":bg(v), fg=v=>QCOL[v]?QCOL[v][1]:"var(--sub)";
     for(let i=0;i<13;i++)for(let j=0;j<13;j++){const Lb=lab(i,j),x=r.cell[Lb];let st;
       if(QQ.showMine) st=`background:${bg(x.mine)};color:${fg(x.mine)}`;
-      else if(x.st==="cw") st=`background:linear-gradient(135deg,${bg(x.cor)} 0 50%,${bg(x.mine)} 50% 100%);color:${fg(x.cor)};text-shadow:0 0 2px rgba(0,0,0,.35)`;
+      else if(x.st==="cw") st=`background:linear-gradient(135deg,${sc(x.cor)} 0 50%,${sc(x.mine)} 50% 100%);color:${fg(x.cor)};text-shadow:0 0 2px rgba(0,0,0,.35)`;
       else if(QQ.c==="sbc"){const k=sbcMark(...D.rfi.SB[i][j]);
         if(k.alt!==null)st=`background:linear-gradient(135deg,${bg(k.cor)} 0 ${(k.t*100).toFixed(1)}%,${bg(k.alt)} ${(k.t*100).toFixed(1)}% 100%);color:${k.cor?fg(k.cor):"var(--ink)"};text-shadow:0 0 2px rgba(0,0,0,.35)`;
         else st=QCOL[k.cor]?`background:${bg(k.cor)};color:${fg(k.cor)}`:"";
@@ -335,6 +335,7 @@ function renderColorQuiz(){
     res=`<div class="qres ${pf?"pf":""}"><div class="ttl">${pf?"全問正解":`169マス中 ${169-r.wrong.length}マス 正解`}</div>
     <div class="qbtns"><button class="tab ${QQ.showMine?"":"on"}" data-qshow="0">正解を表示</button><button class="tab ${QQ.showMine?"on":""}" data-qshow="1">自分の答えを表示</button></div>
     <div class="legend">${QQ.showMine?`<span><i class="lw"></i>まちがい（小さい文字＝正解）</span>`:`<span><i class="lw" style="background:linear-gradient(135deg,var(--p1) 0 50%,var(--p4) 50% 100%)"></i>まちがい：左上＝正解の色／右下＝あなたが塗った色</span>`}${QQ.c==="sbc"&&!QQ.showMine?`<span><i class="lw" style="outline:none;background:#cf4a3f;box-shadow:inset 0 0 0 3px #f2c14e"></i>黄色の囲い＝少しだけ混ぜる（10%以下）</span><span><i class="lw" style="outline:none;background:linear-gradient(135deg,#7e57c2 0 30%,#cf4a3f 30% 100%)"></i>斜め2色＝どちらでもOK（左上＝正解／右下＝これでもOK。面積は頻度の比）</span>`:`<span><i class="lo"></i>どちらでもOK（境目に近い手）</span>`}</div>
+    ${QQ.c==="sbc"&&r.oneX&&r.oneX.length?`<div class="ql"><b>斜めの手を1色で塗った ${r.oneX.length}</b>（OK扱い。正解は「斜め」）　${r.oneX.join("　")}</div>`:""}
     ${r.wrong.length?`<div class="ql"><b class="qm">まちがい ${r.wrong.length}</b>${r.wrong.map(w=>`${w.h}<small>(正解<span class="dot" style="background:${QCOL[w.cor]?QCOL[w.cor][0]:"var(--nr)"}"></span>${QPN[w.cor]}・あなた<span class="dot" style="background:${QCOL[w.mine]?QCOL[w.mine][0]:"var(--nr)"}"></span>${QPN[w.mine]})</small>`).join("　")}</div>`:""}
     <div class="foot">${QQ.showMine?"表の色＝あなたが塗った色。":"表の色＝正解。"}マスをタップすると、その手の割合が出ます。</div><div class="pick" id="qwhy">マスをタップすると、その手の割合が出ます。</div></div>`;
   }else{
@@ -370,10 +371,10 @@ function renderColorQuiz(){
   ["pointerup"].forEach(t=>window.addEventListener(t,()=>{if(paint!==null)end()}));
 }
 function qGradeColor(){
-  const cell={},wrong=[];
+  const cell={},wrong=[],oneX=[];
   for(let i=0;i<13;i++)for(let j=0;j<13;j++){const h=lab(i,j),x=qcorrect(QQ.c,i,j),mine=QQ.vals.get(h)||"";
-    const st=mine===x.cor?"":x.ok.has(mine)?"co":"cw";cell[h]={cor:x.cor,mine,st};if(st==="cw")wrong.push({h,cor:x.cor,mine});}
-  QQ.graded=true;QQ.res={cell,wrong};
+    const st=mine===x.cor?"":x.ok.has(mine)?"co":"cw";cell[h]={cor:x.cor,mine,st};if(st==="cw")wrong.push({h,cor:x.cor,mine});if(st==="co"&&x.cor==="X")oneX.push(h);}
+  QQ.graded=true;QQ.res={cell,wrong,oneX};
   const id=QQ.c+"|"+QQ.k,s=QS.stats[id]||(QS.stats[id]={n:0,p:0});s.n++;if(!wrong.length)s.p++;qsave();
 }
 function modeBar(){return `<div class="tabs qmode"><button class="tab ${st.mode!=="quiz"?"on":""}" data-mode="view">表を見る</button><button class="tab ${st.mode==="quiz"?"on":""}" data-mode="quiz">塗って練習</button></div>`}
