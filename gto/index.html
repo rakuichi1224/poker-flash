@@ -260,7 +260,7 @@ function gSbAns(fr){
   if(p<50)cor='f';else if(mn<=10)cor=maj;else cor='m';
   const ok=new Set([cor]);
   if(p>=40&&p<60)ok.add('f');
-  if(p>=40&&mn>=3&&mn<=15){ok.add('m');ok.add(maj);}
+  if(p>=40&&mn>=3&&mn<=20){ok.add('m');ok.add(maj);}
   return {cor,ok};
 }
 
